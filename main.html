@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6cups - Minimalist Anime Watchlist & Directory</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        accent: {
+                            500: '#6366f1', /* Premium Indigo */
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        app: {
+                            950: '#09090b', /* Zinc Black */
+                            900: '#18181b', /* Zinc Dark */
+                            800: '#27272a', /* Zinc Border/Panel */
+                            700: '#3f3f46',
+                            600: '#52525b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+        /* Refined, low-profile custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6366f1;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-zinc-200">
+
+    <!-- GLOBAL HEADER NAVIGATION -->
+    <header class="sticky top-0 z-50 w-full border-b border-app-800 bg-app-950/95 backdrop-blur-sm px-4 py-4 md:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="bg-zinc-800 p-2 rounded-lg border border-app-700/60 flex items-center justify-center text-accent-500">
+                    <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl text-white tracking-tight flex items-center gap-1.5">
+                        6cups
+                    </h1>
+                    <p class="text-[10px] text-zinc-500 tracking-wide">Simple directory & workspace</p>
+                </div>
+            </div>
+
+            <!-- Modern Minimal Search -->
+            <div class="flex items-center gap-2 flex-grow sm:max-w-md sm:justify-end">
+                <div class="relative w-full">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-500">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Search for series or movies..." 
+                        class="w-full pl-9 pr-8 py-2 rounded-lg bg-app-900 border border-app-800 focus:outline-none focus:ring-1 focus:ring-accent-500 focus:border-accent-500 text-sm placeholder-zinc-500 transition-all text-white font-medium"
+                        onkeydown="if(event.key === 'Enter') searchAnime();"
+                    >
+                    <button 
+                        id="clear-search-btn" 
+                        onclick="clearSearch()" 
+                        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-white transition-colors"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button 
+                    onclick="searchAnime()" 
+                    class="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-sm rounded-lg transition-all active:scale-[0.98] border border-app-700/50"
+                >
+                    Search
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN INTERACTIVE SPACE -->
+    <main class="max-w-7xl mx-auto px-4 py-6 md:px-8 space-y-6">
+
+        <!-- CORE LAYOUT: PLAYER AND DIRECTORY SIDEBAR -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- VIDEO AREA & STREAM CONTROL PANEL -->
+            <div class="lg:col-span-2 space-y-5">
+                
+                <!-- Main Screen Embed Wrapper -->
+                <div class="relative rounded-xl overflow-hidden bg-black border border-app-800 shadow-md">
+                    
+                    <!-- Top Status Overlay (Clean & Unobtrusive) -->
+                    <div class="absolute top-0 left-0 right-0 z-10 bg-app-950/80 backdrop-blur-md px-4 py-2.5 flex items-center justify-between border-b border-app-800/30">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex h-2 w-2 rounded-full bg-accent-500"></span>
+                            <h2 id="player-active-title" class="font-medium text-xs text-zinc-300 truncate max-w-[200px] sm:max-w-sm tracking-wide">No Stream Active</h2>
+                        </div>
+                        <div class="flex items-center gap-2 text-[10px] font-mono text-zinc-400">
+                            <span id="player-active-episode" class="bg-app-900 px-2 py-0.5 rounded border border-app-800">EP 1</span>
+                            <span id="player-active-sub" class="bg-accent-500/10 text-accent-500 px-2 py-0.5 rounded font-bold uppercase">SUB</span>
+                        </div>
+                    </div>
+
+                    <!-- Video Container -->
+                    <div class="relative w-full aspect-video bg-black">
+                        <!-- Added sandbox attributes to natively block redirects and popups -->
+                        <iframe 
+                            id="stream-iframe" 
+                            src="about:blank" 
+                            class="absolute top-0 left-0 w-full h-full border-0 bg-black" 
+                            allowfullscreen 
+                            scrolling="no"
+                            allow="autoplay; encrypted-media; picture-in-picture"
+                            sandbox="allow-scripts allow-same-origin allow-forms"
+                        ></iframe>
+
+                        <!-- Static Screen Poster Cover -->
+                        <div id="player-placeholder" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950 px-6 text-center">
+                            <div class="w-12 h-12 rounded-lg bg-zinc-900 flex items-center justify-center text-zinc-400 border border-app-800 mb-3">
+                                <i data-lucide="video" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-lg text-white">Video Console</h3>
+                            <p class="text-xs text-zinc-500 mt-1 max-w-sm leading-relaxed">Choose an anime below, insert an ID, or perform a quick search to load your selection.</p>
+                            
+                            <!-- Simple Hero Prompt Button -->
+                            <button 
+                                onclick="loadQuickstart()" 
+                                class="mt-4 px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white text-xs font-semibold rounded-lg shadow transition-all active:scale-[0.98] flex items-center gap-2"
+                            >
+                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Auto-fill Frieren (MAL: 52991)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PLAYBACK CONTROLS (THE SWITCHBOARD) -->
+                <div class="bg-app-900 rounded-xl p-5 border border-app-800 space-y-5">
+                    
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-app-800">
+                        <div>
+                            <h3 class="font-bold text-sm text-white">Playback Settings</h3>
+                            <p class="text-xs text-zinc-500">Fine-tune your stream parameters or load custom database identifiers manually.</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleFavorite()" id="favorite-btn" class="p-2 rounded-lg bg-zinc-800 border border-app-700/60 text-zinc-400 hover:text-white transition-all flex items-center justify-center" title="Save to Watchlist">
+                                <i data-lucide="bookmark" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="reloadStream()" class="p-2 rounded-lg bg-zinc-800 border border-app-700/60 text-zinc-400 hover:text-white transition-all flex items-center justify-center" title="Reload Frame">
+                                <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Config Input Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-4 items-end">
+                        
+                        <!-- 1. Anime ID Input -->
+                        <div class="md:col-span-3">
+                            <label class="block text-[10px] uppercase tracking-wider text-zinc-400 font-bold mb-2">Anime ID</label>
+                            <input 
+                                type="number" 
+                                id="malID-input" 
+                                placeholder="e.g. 52991" 
+                                class="w-full py-2 px-3 bg-zinc-950 border border-app-800 rounded-lg text-white font-mono font-bold focus:outline-none focus:ring-1 focus:ring-accent-500 text-sm"
+                                oninput="onMalIdInputChange(this.value)"
+                            >
+                        </div>
+
+                        <!-- 2. Episode Input -->
+                        <div class="md:col-span-3">
+                            <label class="block text-[10px] uppercase tracking-wider text-zinc-400 font-bold mb-2">Select Episode</label>
+                            <div class="flex items-center gap-1">
+                                <button 
+                                    onclick="changeEpisode(-1)" 
+                                    class="px-2 py-2 bg-zinc-950 hover:bg-zinc-800 border border-app-800 rounded-lg text-zinc-300 transition-all active:scale-[0.95]"
+                                >
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                </button>
+                                
+                                <div class="relative flex-grow">
+                                    <input 
+                                        type="number" 
+                                        id="episode-input" 
+                                        value="1" 
+                                        min="1" 
+                                        class="w-full text-center py-2 bg-zinc-950 border border-app-800 rounded-lg text-white font-mono font-bold focus:outline-none text-sm"
+                                        onchange="onEpisodeInputChange(this.value)"
+                                    >
+                                    <span id="max-episode-badge" class="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-zinc-500 font-mono">/ ?</span>
+                                </div>
+
+                                <button 
+                                    onclick="changeEpisode(1)" 
+                                    class="px-2 py-2 bg-zinc-950 hover:bg-zinc-800 border border-app-800 rounded-lg text-zinc-300 transition-all active:scale-[0.95]"
+                                >
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Server Toggle -->
+                        <div class="md:col-span-3">
+                            <label class="block text-[10px] uppercase tracking-wider text-zinc-400 font-bold mb-2">Server Source</label>
+                            <div class="grid grid-cols-2 gap-1 bg-zinc-950 p-1 rounded-lg border border-app-800">
+                                <button 
+                                    onclick="setServer('mal')" 
+                                    id="btn-server-mal" 
+                                    class="py-1 text-[10px] font-bold rounded transition-all bg-zinc-800 text-white"
+                                >
+                                    Server 1
+                                </button>
+                                <button 
+                                    onclick="setServer('ani')" 
+                                    id="btn-server-ani" 
+                                    class="py-1 text-[10px] font-medium rounded text-zinc-400 hover:text-white transition-all"
+                                >
+                                    Server 2
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 4. Sub / Dub Toggle -->
+                        <div class="md:col-span-3">
+                            <label class="block text-[10px] uppercase tracking-wider text-zinc-400 font-bold mb-2">Audio Type</label>
+                            <div class="grid grid-cols-2 gap-1 bg-zinc-950 p-1 rounded-lg border border-app-800">
+                                <button 
+                                    onclick="setSubDub('sub')" 
+                                    id="btn-sub" 
+                                    class="py-1 text-[10px] font-bold rounded transition-all bg-zinc-800 text-white"
+                                >
+                                    Sub
+                                </button>
+                                <button 
+                                    onclick="setSubDub('dub')" 
+                                    id="btn-dub" 
+                                    class="py-1 text-[10px] font-medium rounded text-zinc-400 hover:text-white transition-all"
+                                >
+                                    Dub
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Primary Execution Block -->
+                    <div class="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-app-800/60">
+                        <span class="text-[11px] text-zinc-500 font-mono flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Stream status: Idle
+                        </span>
+                        <button 
+                            onclick="loadAnime()" 
+                            class="w-full sm:w-auto px-6 py-2.5 bg-accent-500 hover:bg-accent-600 text-white text-xs font-bold rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                        >
+                            <i data-lucide="play-circle" class="w-4 h-4"></i> Watch Episode
+                        </button>
+                    </div>
+
+                    <!-- Generated Resource Link (Low Profile) -->
+                    <div class="bg-zinc-950 rounded-lg p-3 flex flex-col md:flex-row md:items-center justify-between gap-2 border border-app-800/50">
+                        <div class="min-w-0 flex-1">
+                            <span class="text-[9px] uppercase tracking-wider text-zinc-500 font-bold block">Source Endpoint URL</span>
+                            <span id="generated-url-text" class="text-xs text-zinc-400 font-mono truncate block mt-0.5">https://megaplay.buzz/...</span>
+                        </div>
+                        <button 
+                            onclick="copyIframeUrl()" 
+                            class="shrink-0 px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-app-700/50 text-[11px] flex items-center justify-center gap-1"
+                        >
+                            <i data-lucide="copy" class="w-3 h-3"></i> Copy Link
+                        </button>
+                    </div>
+
+                    <!-- Metadata Info Card (Reveals on load) -->
+                    <div id="active-details-panel" class="hidden border-t border-app-800 pt-5">
+                        <div class="flex flex-col md:flex-row gap-5">
+                            <div class="relative shrink-0 w-24 h-34 rounded-lg overflow-hidden bg-zinc-950 border border-app-800">
+                                <img id="details-poster" src="" alt="" class="w-full h-full object-cover">
+                            </div>
+                            <div class="space-y-2 flex-1 min-w-0">
+                                <div class="flex flex-wrap gap-2 items-center text-[10px]">
+                                    <span id="details-rating" class="bg-zinc-800 text-zinc-300 border border-app-800 px-1.5 py-0.5 rounded font-mono font-semibold">PG-13</span>
+                                    <span id="details-score" class="bg-zinc-800 text-zinc-300 border border-app-800 px-1.5 py-0.5 rounded font-mono font-semibold flex items-center gap-1">
+                                        <i data-lucide="star" class="w-3 h-3 fill-amber-500 text-amber-500"></i> --
+                                    </span>
+                                    <span id="details-year" class="text-zinc-500 font-mono">--</span>
+                                </div>
+                                <h4 id="details-title" class="text-base font-bold text-white tracking-tight">Anime Title</h4>
+                                <p id="details-genres" class="text-xs text-accent-500 font-medium"></p>
+                                <p id="details-synopsis" class="text-xs text-zinc-400 leading-relaxed line-clamp-3">No synopsis details listed.</p>
+                                <div class="pt-1 flex items-center gap-3">
+                                    <a id="mal-external-link" href="#" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-accent-500 hover:underline">
+                                        View on MyAnimeList <i data-lucide="external-link" class="w-3 h-3"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- RIGHT COL: PERSONAL LIST & TRENDING DISCOVERY -->
+            <div class="space-y-6">
+                
+                <!-- Watchlist / Bookmarks Card -->
+                <div class="bg-app-900 rounded-xl p-5 border border-app-800 space-y-4">
+                    <div class="flex items-center justify-between border-b border-app-800 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="bookmark" class="w-4 h-4 text-accent-500"></i>
+                            <h3 class="font-bold text-xs uppercase tracking-wider text-zinc-300">My List</h3>
+                        </div>
+                        <span id="watchlist-count" class="text-[10px] bg-zinc-800 px-2 py-0.5 rounded-full text-zinc-400 font-mono font-bold">0</span>
+                    </div>
+
+                    <!-- Watchlist List -->
+                    <div id="watchlist-container" class="max-h-[200px] overflow-y-auto space-y-2 pr-1">
+                        <!-- Empty State -->
+                        <div id="watchlist-empty" class="text-center py-6 text-zinc-500 text-xs">
+                            <i data-lucide="inbox" class="w-6 h-6 mx-auto mb-2 opacity-30"></i>
+                            <p>No saved anime. Click the bookmark icon to save titles.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trending / Airing Fast Recommendations -->
+                <div class="bg-app-900 rounded-xl p-5 border border-app-800 space-y-4">
+                    <div class="flex items-center justify-between border-b border-app-800 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-zinc-400"></i>
+                            <h3 class="font-bold text-xs uppercase tracking-wider text-zinc-300">Trending This Season</h3>
+                        </div>
+                        <button onclick="fetchTopAiring()" class="text-xs text-accent-500 hover:underline flex items-center gap-1 transition-colors">
+                            <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i> Update
+                        </button>
+                    </div>
+
+                    <!-- Loader -->
+                    <div id="airing-loader" class="hidden py-8 flex flex-col items-center justify-center gap-2">
+                        <div class="w-5 h-5 border-2 border-zinc-500 border-t-transparent rounded-full animate-spin"></div>
+                        <span class="text-[11px] text-zinc-500">Connecting to server...</span>
+                    </div>
+
+                    <!-- Airing List container -->
+                    <div id="airing-list" class="space-y-3.5 max-h-[350px] overflow-y-auto pr-1">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- SEARCH RESULTS / DISCOVERY GRID -->
+        <div id="results-section" class="bg-app-900 rounded-xl p-6 border border-app-800 space-y-6">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-app-800 pb-5">
+                <div>
+                    <h3 id="search-results-heading" class="font-bold text-base text-white tracking-tight">Popular Releases</h3>
+                    <p id="search-results-subheading" class="text-xs text-zinc-500">Recommended seasonal database collection.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="filterType('tv')" id="filter-tv" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white transition-all">TV Shows</button>
+                    <button onclick="filterType('movie')" id="filter-movie" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-transparent hover:bg-zinc-800/50 text-zinc-400 transition-all">Movies</button>
+                </div>
+            </div>
+
+            <!-- Loader -->
+            <div id="search-loader" class="hidden py-16 flex flex-col items-center justify-center gap-3">
+                <div class="w-8 h-8 border-3 border-accent-500 border-t-transparent rounded-full animate-spin"></div>
+                <span class="text-xs text-zinc-500">Querying database index...</span>
+            </div>
+
+            <!-- No results -->
+            <div id="search-empty" class="hidden py-16 text-center text-zinc-500">
+                <p class="font-semibold text-white">Empty directory results</p>
+                <p class="text-xs mt-1">Try another keyword or direct MAL ID.</p>
+            </div>
+
+            <!-- Search Cards Grid -->
+            <div id="anime-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                <!-- Dynamically loaded -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-app-800 bg-zinc-950 mt-16 py-10 px-4 text-center text-xs text-zinc-500 space-y-2">
+        <div class="flex justify-center items-center gap-2 text-zinc-400 font-semibold mb-2">
+            <span>6cups</span>
+        </div>
+        <p>A minimalist interface directory for indexing and playback routing.</p>
+        <p class="max-w-md mx-auto text-[10px] leading-relaxed text-zinc-600">
+            Source directory fetched securely from MyAnimeList public APIs. Video streaming parameters route to megplay endpoints.
+        </p>
+    </footer>
+
+    <!-- INTERFACE & DATABASE CONNECTIONS -->
+    <script>
+        // App Variables
+        let currentMalId = null;
+        let currentEpisode = 1;
+        let currentSubOrDub = "sub"; 
+        let currentServer = "mal";   
+        let currentMaxEpisodes = null; 
+        let activeAnimeObj = null;
+
+        let selectedType = 'tv';
+        let watchlist = [];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadWatchlistFromStorage();
+            fetchPopularShowcase();
+            fetchTopAiring();
+        });
+
+        // -------------------------------------------------------------
+        // SPECIFIED IFRAME GENERATOR LOGIC
+        // -------------------------------------------------------------
+        function generateURL(malID, episode, subOrDub, server) {
+            if (server === "mal") {
+                return `https://megaplay.buzz/stream/mal/${malID}/${episode}/${subOrDub}`;
+            } else {
+                return `https://megaplay.buzz/stream/ani/${malID}/${episode}/${subOrDub}`;
+            }
+        }
+
+        // Clean & simple indicator updater
+        function updateConfigUI() {
+            // Server switches
+            const btnMal = document.getElementById('btn-server-mal');
+            const btnAni = document.getElementById('btn-server-ani');
+            if (currentServer === "mal") {
+                btnMal.className = "py-1 text-[10px] font-bold rounded bg-zinc-800 text-white shadow-sm border border-app-700/40";
+                btnAni.className = "py-1 text-[10px] font-medium rounded text-zinc-400 hover:text-white transition-all";
+            } else {
+                btnAni.className = "py-1 text-[10px] font-bold rounded bg-zinc-800 text-white shadow-sm border border-app-700/40";
+                btnMal.className = "py-1 text-[10px] font-medium rounded text-zinc-400 hover:text-white transition-all";
+            }
+
+            // Audio track switches
+            const btnSub = document.getElementById('btn-sub');
+            const btnDub = document.getElementById('btn-dub');
+            if (currentSubOrDub === "sub") {
+                btnSub.className = "py-1 text-[10px] font-bold rounded bg-zinc-800 text-white shadow-sm border border-app-700/40";
+                btnDub.className = "py-1 text-[10px] font-medium rounded text-zinc-400 hover:text-white transition-all";
+            } else {
+                btnDub.className = "py-1 text-[10px] font-bold rounded bg-zinc-800 text-white shadow-sm border border-app-700/40";
+                btnSub.className = "py-1 text-[10px] font-medium rounded text-zinc-400 hover:text-white transition-all";
+            }
+
+            // Text Inputs
+            document.getElementById('malID-input').value = currentMalId || "";
+            document.getElementById('episode-input').value = currentEpisode;
+            document.getElementById('max-episode-badge').innerText = `/ ${currentMaxEpisodes || '?'}`;
+
+            // Sync Header Mini badges
+            document.getElementById('player-active-episode').innerText = `EP ${currentEpisode}`;
+            document.getElementById('player-active-sub').innerText = currentSubOrDub.toUpperCase();
+
+            updateBookmarkButtonVisual();
+
+            if (currentMalId) {
+                const url = generateURL(currentMalId, currentEpisode, currentSubOrDub, currentServer);
+                document.getElementById('generated-url-text').innerText = url;
+            } else {
+                document.getElementById('generated-url-text').innerText = 'Select or input anime ID to generate streaming endpoint';
+            }
+        }
+
+        // -------------------------------------------------------------
+        // COMBINED DYNAMIC LOADER
+        // -------------------------------------------------------------
+        async function loadAnime() {
+            const malIDInput = document.getElementById("malID-input").value;
+            const episodeInput = document.getElementById("episode-input").value;
+
+            if (!malIDInput || !episodeInput) {
+                showToast("Please specify both Anime ID and Episode Number.");
+                return;
+            }
+
+            currentMalId = malIDInput;
+            currentEpisode = parseInt(episodeInput);
+
+            triggerVideoLoad();
+
+            if (currentServer === "mal") {
+                await fetchDetailsByMalID(currentMalId);
+            } else {
+                activeAnimeObj = {
+                    mal_id: currentMalId,
+                    title: `AniList Feed Entry (ID: ${currentMalId})`,
+                    episodes: null,
+                    score: "--",
+                    rating: "--",
+                    images: { jpg: { large_image_url: "" } },
+                    synopsis: "Alternative streaming manual stream target index active."
+                };
+                
+                document.getElementById('player-active-title').innerText = activeAnimeObj.title;
+                document.getElementById('active-details-panel').classList.remove('hidden');
+                document.getElementById('details-title').innerText = activeAnimeObj.title;
+                document.getElementById('details-poster').src = 'https://via.placeholder.com/225x320?text=AniList+Stream';
+                document.getElementById('details-rating').innerText = '--';
+                document.getElementById('details-score').innerHTML = `<i data-lucide="star" class="w-3 h-3 text-zinc-400"></i> --`;
+                document.getElementById('details-genres').innerText = 'External DB Instance';
+                document.getElementById('details-synopsis').innerText = activeAnimeObj.synopsis;
+            }
+        }
+
+        async function fetchDetailsByMalID(malID) {
+            try {
+                const res = await fetch(`https://api.jikan.moe/v4/anime/${malID}`);
+                const resData = await res.json();
+                if (resData && resData.data) {
+                    activeAnimeObj = resData.data;
+                    currentMaxEpisodes = resData.data.episodes || null;
+
+                    document.getElementById('player-active-title').innerText = activeAnimeObj.title;
+                    document.getElementById('active-details-panel').classList.remove('hidden');
+                    document.getElementById('details-title').innerText = activeAnimeObj.title;
+                    document.getElementById('details-poster').src = activeAnimeObj.images?.jpg?.large_image_url || activeAnimeObj.images?.jpg?.image_url || '';
+                    document.getElementById('details-rating').innerText = activeAnimeObj.rating || 'G';
+                    document.getElementById('details-score').innerHTML = `
+                        <i data-lucide="star" class="w-3 h-3 fill-amber-500 text-amber-500"></i> ${activeAnimeObj.score || '--'}
+                    `;
+                    document.getElementById('details-year').innerText = activeAnimeObj.year || activeAnimeObj.aired?.prop?.from?.year || 'Unknown';
+                    
+                    const genreStr = activeAnimeObj.genres ? activeAnimeObj.genres.map(g => g.name).join(', ') : 'Anime';
+                    document.getElementById('details-genres').innerText = genreStr;
+                    document.getElementById('details-synopsis').innerText = activeAnimeObj.synopsis || 'No synopsis details listed.';
+                    
+                    const extLink = document.getElementById('mal-external-link');
+                    extLink.href = activeAnimeObj.url || `https://myanimelist.net/anime/${activeAnimeObj.mal_id}`;
+
+                    updateConfigUI();
+                }
+            } catch (err) {
+                console.warn("API limit or issue gathering index information:", err);
+            }
+        }
+
+        // Handle typing MAL/ANI ID directly
+        function onMalIdInputChange(val) {
+            currentMalId = val;
+            updateConfigUI();
+        }
+
+        function setServer(srv) {
+            currentServer = srv;
+            updateConfigUI();
+            if (currentMalId) {
+                loadAnime();
+            }
+        }
+
+        function setSubDub(track) {
+            currentSubOrDub = track;
+            updateConfigUI();
+            if (currentMalId) {
+                loadAnime();
+            }
+        }
+
+        function changeEpisode(step) {
+            let nextEp = parseInt(currentEpisode) + step;
+            if (nextEp < 1) nextEp = 1;
+            
+            if (currentMaxEpisodes && nextEp > currentMaxEpisodes) {
+                nextEp = currentMaxEpisodes;
+            }
+            
+            currentEpisode = nextEp;
+            updateConfigUI();
+            if (currentMalId) {
+                loadAnime();
+            }
+        }
+
+        function onEpisodeInputChange(val) {
+            let epVal = parseInt(val);
+            if (isNaN(epVal) || epVal < 1) epVal = 1;
+            if (currentMaxEpisodes && epVal > currentMaxEpisodes) {
+                epVal = currentMaxEpisodes;
+            }
+            currentEpisode = epVal;
+            updateConfigUI();
+            if (currentMalId) {
+                loadAnime();
+            }
+        }
+
+        function triggerVideoLoad() {
+            if (!currentMalId) return;
+
+            document.getElementById('player-placeholder').classList.add('hidden');
+
+            const url = generateURL(currentMalId, currentEpisode, currentSubOrDub, currentServer);
+            const iframe = document.getElementById('stream-iframe');
+            iframe.src = url;
+
+            if (activeAnimeObj) {
+                document.getElementById('player-active-title').innerText = activeAnimeObj.title;
+            }
+
+            updateConfigUI();
+        }
+
+        function reloadStream() {
+            if (currentMalId) {
+                loadAnime();
+            }
+        }
+
+        function loadQuickstart() {
+            const mockFrierenObj = {
+                mal_id: 52991,
+                title: "Sousou no Frieren",
+                episodes: 28,
+                score: 9.38,
+                rating: "PG-13",
+                year: 2023,
+                images: { jpg: { large_image_url: "https://cdn.myanimelist.net/images/anime/1015/138025l.jpg" } },
+                genres: [{ name: "Adventure" }, { name: "Drama" }, { name: "Fantasy" }],
+                synopsis: "Frieren, a mage who was once part of the party that defeated the Demon King, faces a new journey of understanding humanity."
+            };
+            selectAnime(mockFrierenObj);
+        }
+
+        function selectAnime(animeObj) {
+            if (!animeObj) return;
+
+            activeAnimeObj = animeObj;
+            currentMalId = animeObj.mal_id;
+            currentEpisode = 1; 
+            currentMaxEpisodes = animeObj.episodes || null;
+
+            updateConfigUI();
+            triggerVideoLoad();
+
+            document.getElementById('active-details-panel').classList.remove('hidden');
+            document.getElementById('details-title').innerText = animeObj.title;
+            document.getElementById('details-poster').src = animeObj.images?.jpg?.large_image_url || animeObj.images?.jpg?.image_url || '';
+            document.getElementById('details-rating').innerText = animeObj.rating || 'G';
+            document.getElementById('details-score').innerHTML = `
+                <i data-lucide="star" class="w-3 h-3 fill-amber-500 text-amber-500"></i> ${animeObj.score || '--'}
+            `;
+            document.getElementById('details-year').innerText = animeObj.year || animeObj.aired?.prop?.from?.year || 'Unknown';
+            
+            const genreStr = animeObj.genres ? animeObj.genres.map(g => g.name).join(', ') : 'Anime';
+            document.getElementById('details-genres').innerText = genreStr;
+            document.getElementById('details-synopsis').innerText = animeObj.synopsis || 'No synopsis details listed.';
+            
+            const extLink = document.getElementById('mal-external-link');
+            extLink.href = animeObj.url || `https://myanimelist.net/anime/${animeObj.mal_id}`;
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function copyIframeUrl() {
+            if (!currentMalId) return;
+            const url = generateURL(currentMalId, currentEpisode, currentSubOrDub, currentServer);
+            
+            const el = document.createElement('textarea');
+            el.value = url;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            showToast("Copied address to clipboard.");
+        }
+
+        // Self-disposing toast alert elements
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = "fixed bottom-5 right-5 z-[100] bg-zinc-900 border border-app-800 px-4 py-3 rounded-lg text-xs text-zinc-300 shadow-xl flex items-center gap-2";
+            toast.innerHTML = `<i data-lucide="info" class="text-accent-500 w-4 h-4"></i> <span>${message}</span>`;
+            document.body.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'transition-opacity', 'duration-500');
+                setTimeout(() => toast.remove(), 500);
+            }, 2500);
+        }
+
+        // -------------------------------------------------------------
+        // DATABASE SERVICES
+        // -------------------------------------------------------------
+        async function fetchPopularShowcase() {
+            showSearchLoader(true);
+            try {
+                const res = await fetch(`https://api.jikan.moe/v4/top/anime?type=${selectedType}&limit=18`);
+                const data = await res.json();
+                
+                if (data && data.data && data.data.length > 0) {
+                    renderAnimeCards(data.data);
+                } else {
+                    showSearchEmpty(true);
+                }
+            } catch (err) {
+                console.error("Index source issues:", err);
+                showSearchEmpty(true);
+            } finally {
+                showSearchLoader(false);
+            }
+        }
+
+        async function fetchTopAiring() {
+            const loader = document.getElementById('airing-loader');
+            const list = document.getElementById('airing-list');
+            loader.classList.remove('hidden');
+            list.innerHTML = "";
+
+            try {
+                const res = await fetch('https://api.jikan.moe/v4/seasons/now?limit=8');
+                const data = await res.json();
+                
+                if (data && data.data) {
+                    renderAiringList(data.data);
+                }
+            } catch (err) {
+                console.error("Failed gathering air list:", err);
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        async function searchAnime() {
+            const query = document.getElementById('search-input').value.trim();
+            if (query.length < 3) {
+                showToast("Enter 3 or more characters to query database");
+                return;
+            }
+
+            document.getElementById('clear-search-btn').classList.remove('hidden');
+            showSearchLoader(true);
+            document.getElementById('search-results-heading').innerText = `Results for "${query}"`;
+            document.getElementById('search-results-subheading').innerText = "Database results for your current filter query.";
+
+            try {
+                const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=18`);
+                const data = await res.json();
+
+                if (data && data.data && data.data.length > 0) {
+                    renderAnimeCards(data.data);
+                    showSearchEmpty(false);
+                } else {
+                    renderAnimeCards([]);
+                    showSearchEmpty(true);
+                }
+            } catch (err) {
+                console.error("Search query issue:", err);
+                showSearchEmpty(true);
+            } finally {
+                showSearchLoader(false);
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = "";
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            document.getElementById('search-results-heading').innerText = "Popular Releases";
+            document.getElementById('search-results-subheading').innerText = "Recommended seasonal database collection.";
+            fetchPopularShowcase();
+        }
+
+        function filterType(type) {
+            selectedType = type;
+            const btnTv = document.getElementById('filter-tv');
+            const btnMovie = document.getElementById('filter-movie');
+
+            if (type === 'tv') {
+                btnTv.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white transition-all";
+                btnMovie.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-transparent hover:bg-zinc-800/50 text-zinc-400 transition-all";
+            } else {
+                btnMovie.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-zinc-800 text-white transition-all";
+                btnTv.className = "px-3 py-1.5 text-xs font-semibold rounded-lg bg-transparent hover:bg-zinc-800/50 text-zinc-400 transition-all";
+            }
+            fetchPopularShowcase();
+        }
+
+        function showSearchLoader(visible) {
+            const loader = document.getElementById('search-loader');
+            const grid = document.getElementById('anime-cards-grid');
+            if (visible) {
+                loader.classList.remove('hidden');
+                grid.classList.add('opacity-20', 'pointer-events-none');
+            } else {
+                loader.classList.add('hidden');
+                grid.classList.remove('opacity-20', 'pointer-events-none');
+            }
+        }
+
+        function showSearchEmpty(visible) {
+            const el = document.getElementById('search-empty');
+            if (visible) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function renderAnimeCards(list) {
+            const grid = document.getElementById('anime-cards-grid');
+            grid.innerHTML = "";
+
+            if (!list || list.length === 0) return;
+
+            list.forEach(anime => {
+                const title = anime.title || 'Unknown Title';
+                const score = anime.score || '--';
+                const epCount = anime.episodes || '?';
+                const type = anime.type || 'TV';
+                const imgUrl = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || 'https://via.placeholder.com/225x320?text=No+Image';
+
+                const card = document.createElement('div');
+                card.className = "group relative bg-zinc-900 border border-app-800 rounded-lg overflow-hidden cursor-pointer hover:border-zinc-700 transition-all duration-200 flex flex-col";
+                card.onclick = () => selectAnime(anime);
+
+                card.innerHTML = `
+                    <div class="relative aspect-[3/4.2] overflow-hidden bg-zinc-950">
+                        <img 
+                            src="${imgUrl}" 
+                            alt="${title}" 
+                            class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                            loading="lazy"
+                        >
+                        <div class="absolute top-2 left-2 flex flex-col gap-1 z-10 text-[9px] font-mono">
+                            <span class="bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-zinc-300">${type}</span>
+                            <span class="bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-amber-500 flex items-center gap-0.5">
+                                <i data-lucide="star" class="w-2.5 h-2.5 fill-amber-500"></i> ${score}
+                            </span>
+                        </div>
+                        <div class="absolute bottom-2 right-2 z-10 text-[9px] font-mono">
+                            <span class="bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-zinc-300">${epCount} EP</span>
+                        </div>
+                    </div>
+                    <div class="p-3 flex-1 flex flex-col justify-between">
+                        <h4 class="text-xs font-semibold text-zinc-300 group-hover:text-white transition-colors line-clamp-2" title="${title}">
+                            ${title}
+                        </h4>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        function renderAiringList(list) {
+            const container = document.getElementById('airing-list');
+            container.innerHTML = "";
+
+            list.forEach((anime, index) => {
+                const title = anime.title || 'Unknown';
+                const score = anime.score || '--';
+                const rank = index + 1;
+                const imgUrl = anime.images?.jpg?.image_url || '';
+
+                const row = document.createElement('div');
+                row.className = "flex items-center gap-3 p-1.5 rounded-lg hover:bg-zinc-800/60 cursor-pointer border border-transparent transition-all group";
+                row.onclick = () => selectAnime(anime);
+
+                row.innerHTML = `
+                    <div class="relative shrink-0 w-10 h-13 bg-zinc-950 rounded overflow-hidden border border-app-800">
+                        <img src="${imgUrl}" alt="${title}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="min-w-0 flex-grow">
+                        <h4 class="text-xs font-semibold text-zinc-300 group-hover:text-white truncate" title="${title}">${title}</h4>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="text-[9px] text-amber-500 font-mono font-semibold flex items-center gap-0.5">
+                                <i data-lucide="star" class="w-2.5 h-2.5 fill-amber-500 shrink-0"></i> ${score}
+                            </span>
+                            <span class="text-[9px] text-zinc-500">Rank #${rank}</span>
+                        </div>
+                    </div>
+                    <div class="text-zinc-600 group-hover:text-zinc-300 transition-colors">
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </div>
+                `;
+
+                container.appendChild(row);
+            });
+
+            lucide.createIcons();
+        }
+
+        // -------------------------------------------------------------
+        // STORAGE UTILITIES
+        // -------------------------------------------------------------
+        function loadWatchlistFromStorage() {
+            try {
+                const stored = localStorage.getItem('anistream_watchlist');
+                if (stored) {
+                    watchlist = JSON.parse(stored);
+                }
+            } catch (e) {
+                console.warn("Storage blocked, using fallback memory context.", e);
+            }
+            renderWatchlist();
+        }
+
+        function saveWatchlistToStorage() {
+            try {
+                localStorage.setItem('anistream_watchlist', JSON.stringify(watchlist));
+            } catch (e) {
+                console.warn("Unable to write active session data to storage.", e);
+            }
+        }
+
+        function toggleFavorite() {
+            if (!activeAnimeObj) {
+                showToast("Please select an anime first.");
+                return;
+            }
+
+            const existingIndex = watchlist.findIndex(item => item.mal_id === activeAnimeObj.mal_id);
+            if (existingIndex > -1) {
+                watchlist.splice(existingIndex, 1);
+                showToast(`Removed from list.`);
+            } else {
+                watchlist.unshift({
+                    mal_id: activeAnimeObj.mal_id,
+                    title: activeAnimeObj.title,
+                    episodes: activeAnimeObj.episodes || 12,
+                    score: activeAnimeObj.score || '--',
+                    images: { jpg: { image_url: activeAnimeObj.images?.jpg?.image_url || '' } }
+                });
+                showToast(`Saved to list.`);
+            }
+
+            saveWatchlistToStorage();
+            renderWatchlist();
+            updateBookmarkButtonVisual();
+        }
+
+        function updateBookmarkButtonVisual() {
+            const btn = document.getElementById('favorite-btn');
+            if (!btn) return;
+
+            if (activeAnimeObj && watchlist.some(item => item.mal_id === activeAnimeObj.mal_id)) {
+                btn.className = "p-2 rounded-lg bg-accent-500/10 border border-accent-500/30 text-accent-500 hover:bg-accent-500/25 transition-all flex items-center justify-center";
+                btn.innerHTML = `<i data-lucide="bookmark" class="w-4 h-4 fill-current"></i>`;
+            } else {
+                btn.className = "p-2 rounded-lg bg-zinc-800 border border-app-700/60 text-zinc-400 hover:text-white transition-all flex items-center justify-center";
+                btn.innerHTML = `<i data-lucide="bookmark" class="w-4 h-4"></i>`;
+            }
+            lucide.createIcons();
+        }
+
+        function renderWatchlist() {
+            const container = document.getElementById('watchlist-container');
+            const emptyState = document.getElementById('watchlist-empty');
+            const countBadge = document.getElementById('watchlist-count');
+
+            countBadge.innerText = watchlist.length;
+
+            if (watchlist.length === 0) {
+                emptyState.classList.remove('hidden');
+                Array.from(container.children).forEach(child => {
+                    if (child.id !== 'watchlist-empty') child.remove();
+                });
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            Array.from(container.children).forEach(child => {
+                if (child.id !== 'watchlist-empty') child.remove();
+            });
+
+            watchlist.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = "flex items-center justify-between gap-3 p-1.5 rounded-lg bg-zinc-900/50 border border-app-800/40 hover:bg-zinc-800 hover:border-zinc-700 transition-all group";
+                
+                itemDiv.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onclick='loadWatchlistAnime(${JSON.stringify(item).replace(/'/g, "&apos;")})'>
+                        <div class="shrink-0 w-7 h-9 bg-zinc-950 rounded overflow-hidden">
+                            <img src="${item.images?.jpg?.image_url || ''}" alt="" class="w-full h-full object-cover">
+                        </div>
+                        <div class="min-w-0 flex-grow">
+                            <h4 class="text-xs font-semibold text-zinc-300 group-hover:text-white truncate">${item.title}</h4>
+                            <span class="text-[9px] text-zinc-500 font-mono">ID: ${item.mal_id}</span>
+                        </div>
+                    </div>
+                    <button onclick="removeWatchlistItem(${item.mal_id})" class="shrink-0 text-zinc-500 hover:text-rose-400 p-1 rounded hover:bg-zinc-800 transition-all" title="Remove">
+                        <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+
+                container.appendChild(itemDiv);
+            });
+
+            lucide.createIcons();
+        }
+
+        function loadWatchlistAnime(item) {
+            showToast(`Opening: ${item.title}`);
+            fetch(`https://api.jikan.moe/v4/anime/${item.mal_id}`)
+                .then(res => res.json())
+                .then(resData => {
+                    if (resData && resData.data) {
+                        selectAnime(resData.data);
+                    } else {
+                        selectAnime(item);
+                    }
+                })
+                .catch(() => {
+                    selectAnime(item);
+                });
+        }
+
+        function removeWatchlistItem(malID) {
+            const idx = watchlist.findIndex(item => item.mal_id === malID);
+            if (idx > -1) {
+                watchlist.splice(idx, 1);
+                saveWatchlistToStorage();
+                renderWatchlist();
+                updateBookmarkButtonVisual();
+                showToast(`Removed from watchlist.`);
+            }
+        }
+
+    </script>
+</body>
+</html>
